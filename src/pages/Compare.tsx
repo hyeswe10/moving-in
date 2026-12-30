@@ -51,6 +51,7 @@ export const Compare = () => {
       <PageHeader title="집 비교" back="/houses" />
       <div className="page">
         <p className="lead">서로 다른 줄은 진하게 표시했어요</p>
+        <div className="compare-card">
         <table className="compare">
           <thead>
             <tr>
@@ -86,6 +87,7 @@ export const Compare = () => {
             </tbody>
           ))}
         </table>
+        </div>
       </div>
     </>
   )

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { resizeImage } from '../lib/resizeImage'
 import { keyOf } from '../lib/store'
 import { toast } from '../lib/toast'
 import { uuid } from '../lib/uuid'
 import type { Photo } from '../types'
+import { usePhotoUrls } from './usePhotoUrls'
 import { useData, useStore } from './useStore'
 
 export const usePhotos = (houseId: string) => {
@@ -11,24 +12,8 @@ export const usePhotos = (houseId: string) => {
   const photos = useData()
     .photos.filter((p) => p.house_id === houseId)
     .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
-  const [urls, setUrls] = useState<Record<string, string>>({})
+  const urls = usePhotoUrls(photos.map((p) => p.path))
   const [uploading, setUploading] = useState(0)
-  const [refresh, setRefresh] = useState(0)
-  const paths = photos.map((p) => p.path).join('\n')
-
-  // 비공개 파일이라 한 시간짜리 임시 주소를 받는다. 만료되기 전에 다시 받는다
-  useEffect(() => {
-    let alive = true
-    store.db
-      .fileUrls(paths ? paths.split('\n') : [])
-      .then((next) => alive && setUrls(next))
-      .catch((e) => console.error(e))
-    const timer = setTimeout(() => setRefresh((n) => n + 1), 50 * 60 * 1000)
-    return () => {
-      alive = false
-      clearTimeout(timer)
-    }
-  }, [store, paths, refresh])
 
   const add = async (files: File[]) => {
     setUploading(files.length)

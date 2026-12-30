@@ -101,7 +101,7 @@ export const Schedule = () => {
 
   const list = (views: ScheduleView[]) =>
     views.length > 0 && (
-      <ul className="rows">
+      <ul className="rows panel">
         {views.map((v) => (
           <ScheduleRow key={v.item.id} view={v} onOpen={() => setOpenId(v.item.id)} />
         ))}
@@ -118,7 +118,7 @@ export const Schedule = () => {
           {done.length}/{schedules.length} 완료
         </span>
       </PageHeader>
-      <div className="page is-narrow">
+      <div className="page is-narrow stack">
         <p className="lead">
           {moveDate && left !== null
             ? `${left > 0 ? `이사까지 ${left}일` : left === 0 ? '오늘 이사해요' : `이사한 지 ${-left}일`}, ${formatDate(moveDate)}`

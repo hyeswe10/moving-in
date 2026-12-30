@@ -43,7 +43,7 @@ export const HouseList = () => {
             ))}
           </div>
         ) : (
-          <p className="empty">집을 보러 가면 여기에 기록하세요. 아파트명만 적어도 저장돼요.</p>
+          <p className="panel empty">집을 보러 가면 여기에 기록하세요. 아파트명만 적어도 저장돼요.</p>
         )}
         <div className="sticky-action">
           {picked ? (

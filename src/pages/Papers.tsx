@@ -60,7 +60,7 @@ export const Papers = () => {
           {papers.filter((p) => p.is_done).length}/{papers.length} 완료
         </span>
       </PageHeader>
-      <div className="page is-narrow">
+      <div className="page is-narrow stack">
         {stages.map((s) => (
           <FoldSection
             key={s.stage}

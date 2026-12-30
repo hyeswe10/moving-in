@@ -81,7 +81,7 @@ export const Costs = () => {
       <PageHeader title="비용">
         <span className="count">단위: 원</span>
       </PageHeader>
-      <div className="page is-narrow">
+      <div className="page is-narrow stack">
         <dl className="totals">
           <div className="is-main">
             <dt>예상 합계</dt>
@@ -96,14 +96,14 @@ export const Costs = () => {
             <dd>{won(total.left)}</dd>
           </div>
         </dl>
-        {!costs.length && <p className="empty">가구, 수리비, 이사비처럼 이사하면서 드는 돈을 적어 보세요. 보증금은 넣지 않아요.</p>}
+        {!costs.length && <p className="panel empty">가구, 수리비, 이사비처럼 이사하면서 드는 돈을 적어 보세요. 보증금은 넣지 않아요.</p>}
         {CATEGORIES.map((category) => {
           const rows = costs
             .filter((c) => c.category === category)
             .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
           if (!rows.length) return null
           return (
-            <section key={category} className="cost-group">
+            <section key={category} className="panel">
               <h2>{category}</h2>
               <ul className="rows">
                 {rows.map((c) => (
@@ -132,7 +132,7 @@ export const Costs = () => {
             </section>
           )
         })}
-        <Link to="/items" className="cost-items">
+        <Link to="/items" className="panel cost-items">
           이사 물건의 살 것 <b>{won(itemTotals(items).estimate)}</b>
         </Link>
         <div className="sticky-action">

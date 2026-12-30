@@ -10,7 +10,9 @@ const paths = {
   calendar: 'M5 6h14v14H5zM5 10h14M9 3.5V7M15 3.5V7',
 }
 
-export const Icon = ({ name }: { name: keyof typeof paths }) => (
+export type IconName = keyof typeof paths
+
+export const Icon = ({ name }: { name: IconName }) => (
   <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
     <path d={paths[name]} />
   </svg>
