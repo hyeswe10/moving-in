@@ -20,6 +20,7 @@ create table moving_note.houses (
   loan_status text, guarantee_status text,
   parking numeric, commute_min int,
   station_name text, station_min int,
+  exclusive_area numeric,
   memo text,
   checks jsonb not null default '{}',
   created_at timestamptz not null default now(),
@@ -41,7 +42,21 @@ create table moving_note.papers (
   stage int not null check (stage between 1 and 7),
   title text not null,
   hint text,
+  days_before int,
+  due_date date,
   is_done boolean not null default false,
+  sort_order int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table moving_note.clauses (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  default_key text,
+  is_required boolean not null default false,
+  title text not null,
+  body text not null,
+  is_agreed boolean not null default false,
   sort_order int not null default 0,
   created_at timestamptz not null default now()
 );
@@ -54,6 +69,22 @@ create table moving_note.items (
   price int,
   memo text,
   is_done boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table moving_note.furniture (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name text not null,
+  room text,
+  estimate int,
+  actual int,
+  status text not null default '보는 중',
+  width_cm int, depth_cm int, height_cm int,
+  shop text,
+  delivery_date date,
+  memo text,
+  sort_order int not null default 0,
   created_at timestamptz not null default now()
 );
 
@@ -84,7 +115,11 @@ create table moving_note.schedules (
 create table moving_note.settings (
   user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
   move_date date,
-  is_seeded boolean not null default false
+  is_seeded boolean not null default false,
+  furniture_budget int,
+  max_deposit int default 30000,
+  min_pyeong numeric default 21,
+  max_pyeong numeric default 32
 );
 
 create index on moving_note.photos (house_id);
@@ -93,7 +128,7 @@ create index on moving_note.photos (house_id);
 do $$
 declare t text;
 begin
-  foreach t in array array['houses','photos','papers','items','costs','schedules','settings'] loop
+  foreach t in array array['houses','photos','papers','clauses','items','furniture','costs','schedules','settings'] loop
     execute format('alter table moving_note.%I enable row level security', t);
     execute format('revoke all on moving_note.%I from anon', t);
     execute format('grant select, insert, update, delete on moving_note.%I to authenticated', t);
@@ -105,27 +140,34 @@ end $$;
 
 -- 첫 로그인 때 기본 항목을 한 번만 채운다.
 -- 한 트랜잭션이라 폰과 PC에서 동시에 열어도 두 번 들어가지 않고, 중간에 끊기면 전부 취소된다.
-create function moving_note.seed_defaults(p_move_date date, p_schedules jsonb, p_papers jsonb, p_items jsonb)
+create function moving_note.seed_defaults(p_move_date date, p_schedules jsonb, p_papers jsonb, p_items jsonb, p_clauses jsonb, p_furniture jsonb, p_furniture_budget int)
 returns void language plpgsql security invoker set search_path = moving_note as $$
 begin
   insert into settings (user_id) values (auth.uid()) on conflict (user_id) do nothing;
-  update settings set is_seeded = true, move_date = coalesce(move_date, p_move_date)
+  update settings set is_seeded = true, move_date = coalesce(move_date, p_move_date),
+    furniture_budget = coalesce(furniture_budget, p_furniture_budget)
     where user_id = auth.uid() and not is_seeded;
   if not found then return; end if;
 
   insert into schedules (title, days_before, sort_order)
     select title, days_before, sort_order
     from jsonb_to_recordset(p_schedules) as r(title text, days_before int, sort_order int);
-  insert into papers (stage, title, hint, sort_order)
-    select stage, title, hint, sort_order
-    from jsonb_to_recordset(p_papers) as r(stage int, title text, hint text, sort_order int);
+  insert into papers (stage, title, hint, days_before, sort_order)
+    select stage, title, hint, days_before, sort_order
+    from jsonb_to_recordset(p_papers) as r(stage int, title text, hint text, days_before int, sort_order int);
+  insert into clauses (default_key, is_required, title, body, sort_order)
+    select default_key, is_required, title, body, sort_order
+    from jsonb_to_recordset(p_clauses) as r(default_key text, is_required boolean, title text, body text, sort_order int);
   insert into items (kind, name, created_at)
     select kind, name, created_at
     from jsonb_to_recordset(p_items) as r(kind text, name text, created_at timestamptz);
+  insert into furniture (name, room, estimate, memo, sort_order)
+    select name, room, estimate, memo, sort_order
+    from jsonb_to_recordset(p_furniture) as r(name text, room text, estimate int, memo text, sort_order int);
 end $$;
 
-revoke execute on function moving_note.seed_defaults(date, jsonb, jsonb, jsonb) from public, anon;
-grant execute on function moving_note.seed_defaults(date, jsonb, jsonb, jsonb) to authenticated;
+revoke execute on function moving_note.seed_defaults(date, jsonb, jsonb, jsonb, jsonb, jsonb, int) from public, anon;
+grant execute on function moving_note.seed_defaults(date, jsonb, jsonb, jsonb, jsonb, jsonb, int) to authenticated;
 
 -- 비공개 사진 저장소. 경로는 user_id/house_id/랜덤이름.jpg
 insert into storage.buckets (id, name, public) values ('house-photos', 'house-photos', false);

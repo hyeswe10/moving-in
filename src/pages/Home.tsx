@@ -19,7 +19,7 @@ const dday = (moveDate: string) => {
 
 export const Home = () => {
   const store = useStore()
-  const { schedules, papers, items, houses } = useData()
+  const { schedules, papers, items, furniture, houses } = useData()
   const moveDate = useMoveDate()
   const addHouse = useAddHouse()
   const [editing, setEditing] = useState(false)
@@ -36,7 +36,11 @@ export const Home = () => {
   const progress = [
     { to: '/schedule', icon: 'calendar', label: '일정', done: schedules.filter((s) => s.done_date).length, total: schedules.length },
     { to: '/papers', icon: 'paper', label: '계약·서류', done: papers.filter((p) => p.is_done).length, total: papers.length },
-    { to: '/items', icon: 'box', label: '이사 물건', done: items.filter((i) => i.is_done).length, total: items.length },
+    {
+      to: '/items', icon: 'box', label: '물건·가구',
+      done: items.filter((i) => i.is_done).length + furniture.filter((f) => f.status === '구매 완료').length,
+      total: items.length + furniture.length,
+    },
   ] as const
   const total = progress.reduce((n, p) => n + p.total, 0)
   const done = progress.reduce((n, p) => n + p.done, 0)

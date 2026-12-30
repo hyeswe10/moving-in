@@ -1,3 +1,5 @@
+import { defaultClauseRows } from '../constants/defaultClauses'
+import { DEFAULT_CONDITIONS, defaultFurniture, defaultFurnitureBudget } from '../constants/defaultFurniture'
 import { getDefaultItems } from '../constants/defaultItems'
 import { defaultPapers } from '../constants/defaultPapers'
 import { DEFAULT_MOVE_DATE, defaultSchedules } from '../constants/defaultSchedules'
@@ -20,13 +22,41 @@ const finish = (tx: IDBTransaction) =>
     tx.onabort = () => reject(tx.error)
   })
 
+const furnitureRow = (f: (typeof defaultFurniture)[number]) => ({
+  ...f, id: uuid(), actual: null, status: '보는 중', width_cm: null, depth_cm: null, height_cm: null, shop: null,
+  delivery_date: null, created_at: new Date().toISOString(),
+})
+
+const clauseRow = (c: (typeof defaultClauseRows)[number]) => ({
+  ...c, id: uuid(), is_agreed: false, created_at: new Date().toISOString(),
+})
+
 /** Supabase를 연결하기 전에 쓰는 브라우저 저장소(IndexedDB) */
 export const createLocalDb = (): Db => {
   const opening = new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open('moving-note', 1)
-    req.onupgradeneeded = () => {
-      for (const t of TABLES) req.result.createObjectStore(t, { keyPath: 'id' })
-      req.result.createObjectStore(FILES)
+    const req = indexedDB.open('moving-note', 3)
+    req.onupgradeneeded = (e) => {
+      const names = req.result.objectStoreNames
+      const tx = req.transaction!
+      for (const t of TABLES) if (!names.contains(t)) req.result.createObjectStore(t, { keyPath: 'id' })
+      if (!names.contains(FILES)) req.result.createObjectStore(FILES)
+      if (e.oldVersion === 0) return
+      // 이미 기본 항목을 채운 저장소에는 그 뒤에 생긴 기본 항목만 더 넣는다
+      if (e.oldVersion < 2) for (const c of defaultClauseRows) tx.objectStore('clauses').put(clauseRow(c))
+      if (e.oldVersion < 3) {
+        for (const f of defaultFurniture) tx.objectStore('furniture').put(furnitureRow(f))
+        const houses = tx.objectStore('houses').openCursor()
+        houses.onsuccess = () => {
+          const cursor = houses.result
+          if (!cursor) return
+          if (cursor.value.exclusive_area === undefined) cursor.update({ ...cursor.value, exclusive_area: null })
+          cursor.continue()
+        }
+        const get = tx.objectStore('settings').get('me')
+        get.onsuccess = () =>
+          get.result &&
+          tx.objectStore('settings').put({ furniture_budget: defaultFurnitureBudget, ...DEFAULT_CONDITIONS, ...get.result })
+      }
     }
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
@@ -41,10 +71,14 @@ export const createLocalDb = (): Db => {
       const settings = await wait<Settings | undefined>(tx.objectStore('settings').get('me'))
       if (!settings?.is_seeded) {
         const base = () => ({ id: uuid(), created_at: new Date().toISOString() })
-        tx.objectStore('settings').put({ id: 'me', move_date: DEFAULT_MOVE_DATE, is_seeded: true })
+        tx.objectStore('settings').put({
+          id: 'me', move_date: DEFAULT_MOVE_DATE, is_seeded: true, furniture_budget: defaultFurnitureBudget, ...DEFAULT_CONDITIONS,
+        })
         for (const s of defaultSchedules)
           tx.objectStore('schedules').put({ ...base(), due_date: null, done_date: null, memo: null, ...s })
-        for (const p of defaultPapers) tx.objectStore('papers').put({ ...base(), is_done: false, ...p })
+        for (const p of defaultPapers) tx.objectStore('papers').put({ ...base(), due_date: null, is_done: false, ...p })
+        for (const c of defaultClauseRows) tx.objectStore('clauses').put(clauseRow(c))
+        for (const f of defaultFurniture) tx.objectStore('furniture').put(furnitureRow(f))
         for (const i of getDefaultItems())
           tx.objectStore('items').put({ ...base(), price: null, memo: null, is_done: false, ...i })
       }

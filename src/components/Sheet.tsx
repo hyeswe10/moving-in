@@ -47,18 +47,20 @@ interface ConfirmProps {
   title: string
   text: string
   action: string
+  /** 지우기처럼 되돌릴 수 없는 일이면 danger(기본) */
+  tone?: 'danger' | 'primary'
   onConfirm: () => void
   onClose: () => void
 }
 
-export const Confirm = ({ title, text, action, onConfirm, onClose }: ConfirmProps) => (
+export const Confirm = ({ title, text, action, tone = 'danger', onConfirm, onClose }: ConfirmProps) => (
   <Sheet title={title} onClose={onClose}>
     <p>{text}</p>
     <div className="button-row">
       <button type="button" className="button" onClick={onClose}>
         취소
       </button>
-      <button type="button" className="button is-danger" onClick={onConfirm}>
+      <button type="button" className={`button is-${tone}`} onClick={onConfirm}>
         {action}
       </button>
     </div>

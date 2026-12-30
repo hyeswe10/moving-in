@@ -1,4 +1,4 @@
-import type { Schedule } from '../types'
+import type { Paper, Schedule } from '../types'
 
 export const toDateText = (date: Date) => {
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -11,7 +11,7 @@ export const today = () => toDateText(new Date())
 
 export const getDueDate = (item: Pick<Schedule, 'due_date' | 'days_before'>, moveDate: string | null) => {
   if (item.due_date) return item.due_date
-  if (!moveDate || item.days_before === null) return null
+  if (!moveDate || item.days_before == null) return null
   const [year, month, day] = moveDate.split('-').map(Number)
   return toDateText(new Date(year, month - 1, day - item.days_before))
 }
@@ -29,6 +29,12 @@ const weekday = (text: string) => '일월화수목금토'[new Date(utc(text)).ge
 export const formatDate = (text: string) => {
   const [y, m, d] = text.split('-').map(Number)
   return `${y}.${m}.${d} (${weekday(text)})`
+}
+
+/** 1/14 처럼 짧게 */
+export const formatShortDate = (text: string) => {
+  const [, m, d] = text.split('-').map(Number)
+  return `${m}/${d}`
 }
 
 const formatMonthDay = (text: string) => {
@@ -67,4 +73,36 @@ export const groupSchedules = (items: Schedule[], moveDate: string | null, now: 
     done: views.filter((v) => v.state === 'done'),
     todo: views.filter((v) => v.state === 'todo'),
   }
+}
+
+export interface PaperView {
+  item: Paper
+  due: string | null
+  /** 끝내지 않았는데 마감일이 지났다 */
+  late: boolean
+  /** '1/14까지', '2/26 당일', '필요할 때' */
+  when: string
+}
+
+export const viewPaper = (item: Paper, moveDate: string | null, now: string): PaperView => {
+  const due = getDueDate(item, moveDate)
+  if (!due) return { item, due, late: false, when: '필요할 때' }
+  const sameAsMove = moveDate !== null && due === moveDate
+  const late = !item.is_done && daysBetween(now, due) < 0
+  return { item, due, late, when: `${formatShortDate(due)}${sameAsMove ? ' 당일' : '까지'}` }
+}
+
+/** 한 단계 안에서 날짜가 빠른 항목 먼저, 날짜가 없는 항목은 맨 뒤. 단계 제목에는 가장 늦은 날짜를 붙인다 */
+export const viewStage = (items: Paper[], moveDate: string | null, now: string) => {
+  const views = items
+    .map((i) => viewPaper(i, moveDate, now))
+    .sort(
+      (a, b) =>
+        (a.due ?? '9999').localeCompare(b.due ?? '9999') ||
+        a.item.sort_order - b.item.sort_order ||
+        Date.parse(a.item.created_at) - Date.parse(b.item.created_at),
+    )
+  const dated = views.filter((v) => v.due)
+  const last = dated.length ? dated[dated.length - 1] : null
+  return { views, until: last ? last.when : null, late: views.filter((v) => v.late).length }
 }

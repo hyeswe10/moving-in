@@ -1,6 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import type { Store } from '../lib/store'
-import type { Data } from '../types'
+import { DEFAULT_CONDITIONS } from '../constants/defaultFurniture'
+import type { Data, Settings } from '../types'
 
 export const StoreContext = createContext<Store | null>(null)
 
@@ -23,3 +24,14 @@ export const useData = (): Data => {
 }
 
 export const useMoveDate = () => useData().settings[0]?.move_date ?? null
+
+/** 사용자당 한 줄인 설정. 옛 저장소처럼 값이 아예 없으면(undefined) 처음 값을 쓴다 */
+export const useSettings = () => {
+  const s: Partial<Settings> = useData().settings[0] ?? {}
+  return {
+    furniture_budget: s.furniture_budget ?? null,
+    max_deposit: s.max_deposit === undefined ? DEFAULT_CONDITIONS.max_deposit : s.max_deposit,
+    min_pyeong: s.min_pyeong === undefined ? DEFAULT_CONDITIONS.min_pyeong : s.min_pyeong,
+    max_pyeong: s.max_pyeong === undefined ? DEFAULT_CONDITIONS.max_pyeong : s.max_pyeong,
+  }
+}

@@ -7,12 +7,13 @@ import { SaveStatus } from '../components/SaveStatus'
 import { Sheet } from '../components/Sheet'
 import { useAutoSave } from '../hooks/useAutoSave'
 import { useData, useStore } from '../hooks/useStore'
-import { costTotals, itemTotals, won } from '../lib/money'
+import { costTotals, furnitureTotals, itemTotals, won } from '../lib/money'
 import { toast } from '../lib/toast'
 import { uuid } from '../lib/uuid'
 import type { Cost } from '../types'
 
-const CATEGORIES = ['가구', '가전', '수리비', '이사비', '중개보수', '청소', '기타']
+/** 가구는 가구 탭에만 적는다 (추가사항 2-2) */
+const CATEGORIES = ['가전', '수리비', '이사비', '중개보수', '청소', '기타']
 const options = CATEGORIES.map((c) => ({ value: c, label: c }))
 
 const blank: Cost = {
@@ -67,9 +68,9 @@ const CostSheet = ({ id, onClose }: { id: string; onClose: () => void }) => {
 
 export const Costs = () => {
   const store = useStore()
-  const { costs, items } = useData()
+  const { costs, items, furniture } = useData()
   const [openId, setOpenId] = useState<string | null>(null)
-  const total = costTotals(costs, items)
+  const total = costTotals(costs, items, furniture)
 
   const amount = (c: Cost) => {
     const n = c.is_paid ? (c.actual ?? c.estimate) : c.estimate
@@ -96,7 +97,7 @@ export const Costs = () => {
             <dd>{won(total.left)}</dd>
           </div>
         </dl>
-        {!costs.length && <p className="panel empty">가구, 수리비, 이사비처럼 이사하면서 드는 돈을 적어 보세요. 보증금은 넣지 않아요.</p>}
+        {!costs.length && <p className="panel empty">가전, 수리비, 이사비처럼 이사하면서 드는 돈을 적어 보세요. 가구는 가구 탭에 적고, 보증금은 넣지 않아요.</p>}
         {CATEGORIES.map((category) => {
           const rows = costs
             .filter((c) => c.category === category)
@@ -132,9 +133,14 @@ export const Costs = () => {
             </section>
           )
         })}
-        <Link to="/items" className="panel cost-items">
-          이사 물건의 살 것 <b>{won(itemTotals(items).estimate)}</b>
-        </Link>
+        <div className="panel linked-totals">
+          <Link to="/items?view=buy" className="cost-items">
+            이사 물건의 살 것 <b>{won(itemTotals(items).estimate)}</b>
+          </Link>
+          <Link to="/items" className="cost-items">
+            가구 합계 <b>{won(furnitureTotals(furniture).total)}</b>
+          </Link>
+        </div>
         <div className="sticky-action">
           <button type="button" className="button is-primary" onClick={() => setOpenId(uuid())}>
             + 비용 추가

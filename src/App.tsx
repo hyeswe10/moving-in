@@ -97,6 +97,7 @@ const Main = ({ userId }: { userId: string }) => {
           <Route path="/compare" element={<Compare />} />
           <Route path="/papers" element={<Papers />} />
           <Route path="/items" element={<Items />} />
+          <Route path="/furniture" element={<Navigate to="/items" replace />} />
           <Route path="/costs" element={<Costs />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

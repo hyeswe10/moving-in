@@ -1,4 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
+import { defaultClauseRows } from '../constants/defaultClauses'
+import { defaultFurniture, defaultFurnitureBudget } from '../constants/defaultFurniture'
 import { getDefaultItems } from '../constants/defaultItems'
 import { defaultPapers } from '../constants/defaultPapers'
 import { DEFAULT_MOVE_DATE, defaultSchedules } from '../constants/defaultSchedules'
@@ -35,6 +37,9 @@ export const createSupabaseDb = (client: Client, userId: string): Db => {
             p_schedules: defaultSchedules,
             p_papers: defaultPapers,
             p_items: getDefaultItems(),
+            p_clauses: defaultClauseRows,
+            p_furniture: defaultFurniture,
+            p_furniture_budget: defaultFurnitureBudget,
           })
           .abortSignal(timeout()),
       )

@@ -3,7 +3,7 @@ import { Icon } from './Icon'
 
 const tabs = [
   { to: '/', label: '홈', icon: 'home' },
-  { to: '/houses', label: '집 보기', icon: 'house' },
+  { to: '/houses', label: '집', icon: 'house' },
   { to: '/papers', label: '계약', icon: 'paper' },
   { to: '/items', label: '물건', icon: 'box' },
   { to: '/costs', label: '비용', icon: 'coin' },

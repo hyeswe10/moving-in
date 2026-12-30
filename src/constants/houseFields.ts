@@ -1,5 +1,6 @@
 import type { House } from '../types'
 import { formatDate } from '../lib/dates'
+import { LOAN_AREA_LIMIT, overLoanArea } from '../lib/conditions'
 import { formatManwon } from '../lib/money'
 
 type Key = keyof House
@@ -58,6 +59,12 @@ export const houseFields: HouseField[] = [
     label: '평수', group: '기본 정보', half: true,
     inputs: [{ type: 'number', key: 'pyeong', decimal: true, unit: '평', placeholder: '24' }],
     show: (h) => unit(h.pyeong, '평'),
+  },
+  {
+    label: '전용면적', group: '기본 정보', half: true,
+    inputs: [{ type: 'number', key: 'exclusive_area', decimal: true, unit: '㎡', placeholder: '84.9' }],
+    note: (h) => (overLoanArea(h) ? { text: `버팀목 면적 기준(${LOAN_AREA_LIMIT}㎡) 초과`, warn: true } : null),
+    show: (h) => unit(h.exclusive_area, '㎡'),
   },
   {
     label: '준공연도', group: '기본 정보', half: true,
@@ -155,5 +162,5 @@ export const blankHouse: House = {
   built_year: null, deposit: null, maintenance_fee: null, rooms: null, bathrooms: null, aircons: null, closets: null,
   balcony: null, stove: null, heating: null, washer_w: null, washer_d: null, fridge_w: null, fridge_d: null,
   move_in_date: null, move_in_now: false, loan_status: null, guarantee_status: null, parking: null, commute_min: null,
-  station_name: null, station_min: null, memo: null, checks: {}, created_at: '', updated_at: '',
+  station_name: null, station_min: null, exclusive_area: null, memo: null, checks: {}, created_at: '', updated_at: '',
 }

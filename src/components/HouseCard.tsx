@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { usePhotoUrls } from '../hooks/usePhotoUrls'
-import { useData } from '../hooks/useStore'
+import { useData, useSettings } from '../hooks/useStore'
+import { checkConditions, overLoanArea } from '../lib/conditions'
 import { won } from '../lib/money'
 import type { House } from '../types'
 import { Icon } from './Icon'
@@ -30,7 +31,8 @@ export const HouseCard = ({ house: h, picking }: Props) => {
   const count = (v: string) => checks.filter((c) => c === v).length
   const floor = h.floor === null && h.total_floor === null ? null : `${h.floor ?? '–'}/${h.total_floor ?? '–'}층`
   const place = [h.dong && `${h.dong}동`, h.ho && `${h.ho}호`].filter(Boolean).join(' ')
-  const size = line([h.pyeong !== null && `${h.pyeong}평`, h.rooms !== null && `방 ${h.rooms}`])
+  const size = line([h.pyeong !== null && `${h.pyeong}평`, h.exclusive_area != null && `전용 ${h.exclusive_area}㎡`, h.rooms !== null && `방 ${h.rooms}`])
+  const reasons = checkConditions(h, useSettings())
 
   const body: ReactNode = (
     <>
@@ -42,6 +44,21 @@ export const HouseCard = ({ house: h, picking }: Props) => {
         {h.deposit !== null && <p className="price">전세 {deposit(h.deposit)}</p>}
         <p>{line([place, floor]) || '동·호수를 아직 안 적었어요'}</p>
         {size && <p>{size}</p>}
+        {(reasons || overLoanArea(h)) && (
+          <p className="fit">
+            {reasons &&
+              (reasons.length ? (
+                reasons.map((r) => (
+                  <span key={r} className="fit-tag is-off">
+                    {r}
+                  </span>
+                ))
+              ) : (
+                <span className="fit-tag is-on">✓ 조건에 맞음</span>
+              ))}
+            {overLoanArea(h) && <span className="fit-tag is-off">버팀목 면적 기준 초과</span>}
+          </p>
+        )}
         <p className="badges">
           <span className={count('good') ? 'badge is-good' : 'badge'}>좋음 {count('good')}</span>
           <span className={count('bad') ? 'badge is-bad' : 'badge'}>나쁨 {count('bad')}</span>

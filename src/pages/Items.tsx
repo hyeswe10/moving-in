@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { ChoiceButtons } from '../components/ChoiceButtons'
+import { FurnitureView } from '../components/FurnitureView'
 import { Icon } from '../components/Icon'
 import { NumberInput } from '../components/Inputs'
 import { PageHeader } from '../components/PageHeader'
@@ -90,79 +93,101 @@ const AddItem = ({ kind, title }: { kind: ItemKind; title: string }) => {
   )
 }
 
+type View = 'furniture' | ItemKind
+
+const VIEWS: { value: View; label: string }[] = [
+  { value: 'furniture', label: '가구' },
+  ...KINDS.map((k) => ({ value: k.kind as View, label: k.title })),
+]
+
+/** 가구와 이사 물건을 한 탭에서 본다. 위쪽 버튼으로 가구 / 살 것 / 가져갈 것 / 버릴 것을 고른다 */
 export const Items = () => {
   const store = useStore()
-  const { items } = useData()
+  const { items, furniture } = useData()
+  const [params, setParams] = useSearchParams()
+  const view = (VIEWS.some((v) => v.value === params.get('view')) ? params.get('view') : 'furniture') as View
   const [openId, setOpenId] = useState<string | null>(null)
   const open = items.find((i) => i.id === openId)
   const total = itemTotals(items)
+  const done = items.filter((i) => i.is_done).length + furniture.filter((f) => f.status === '구매 완료').length
+  const kind = KINDS.find((k) => k.kind === view)
+  const rows = kind
+    ? items.filter((i) => i.kind === kind.kind).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+    : []
 
   return (
     <>
-      <PageHeader title="이사 물건">
+      <PageHeader title="물건">
         <span className="count">
-          {items.filter((i) => i.is_done).length}/{items.length} 완료
+          {done}/{items.length + furniture.length} 완료
         </span>
       </PageHeader>
-      <div className="page">
-        <dl className="totals">
-          <div className="is-main">
-            <dt>예상 합계</dt>
-            <dd>{won(total.estimate)}원</dd>
-          </div>
-          <div>
-            <dt>남은 금액</dt>
-            <dd>{won(total.left)}원</dd>
-          </div>
-        </dl>
-        <div className="item-columns">
-          {KINDS.map(({ kind, title, done }) => {
-            const rows = items
-              .filter((i) => i.kind === kind)
-              .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
-            return (
-              <section key={kind} className="panel">
-                <div className="section-head">
-                  <h2>{title}</h2>
-                  <span className="count">
-                    {rows.filter((r) => r.is_done).length}/{rows.length}
-                  </span>
+      <div className="page is-narrow stack">
+        <ChoiceButtons
+          label="보기"
+          required
+          options={VIEWS}
+          value={view}
+          onChange={(v) => v && setParams(v === 'furniture' ? {} : { view: v }, { replace: true })}
+        />
+        {!kind ? (
+          <FurnitureView />
+        ) : (
+          <>
+            {kind.kind === 'buy' && (
+              <dl className="totals">
+                <div className="is-main">
+                  <dt>예상 합계</dt>
+                  <dd>{won(total.estimate)}원</dd>
                 </div>
-                <AddItem kind={kind} title={title} />
-                <ul className="rows">
-                  {rows.map((i) => (
-                    <li key={i.id} className={i.is_done ? 'row is-done' : 'row'}>
-                      <label className="row-label">
-                        <span className="row-check">
-                          <input
-                            type="checkbox"
-                            aria-label={`${i.name} ${done}`}
-                            checked={i.is_done}
-                            onChange={() => store.edit('items', i.id, { is_done: !i.is_done }, true)}
-                          />
-                        </span>
-                        <span className="row-body">
-                          <span className="row-title">{i.name}</span>
-                          {i.memo && <span className="row-sub">{i.memo}</span>}
-                        </span>
-                      </label>
-                      {kind === 'buy' ? (
-                        <button type="button" className="price-button" aria-label={`${i.name} 가격과 이름 수정`} onClick={() => setOpenId(i.id)}>
-                          {i.price === null ? '가격 적기' : won(i.price)}
-                        </button>
-                      ) : (
-                        <button type="button" className="icon-button" aria-label={`${i.name} 수정`} onClick={() => setOpenId(i.id)}>
-                          <Icon name="edit" />
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {!rows.length && <p className="empty">아직 적은 물건이 없어요</p>}
-              </section>
-            )
-          })}
-        </div>
+                <div>
+                  <dt>남은 금액</dt>
+                  <dd>{won(total.left)}원</dd>
+                </div>
+              </dl>
+            )}
+            <section className="panel">
+              <div className="section-head">
+                <h2>{kind.title}</h2>
+                <span className="count">
+                  {rows.filter((r) => r.is_done).length}/{rows.length}
+                </span>
+              </div>
+              {kind.kind === 'buy' && <p className="panel-note">커튼, 멀티탭처럼 작은 물건을 적어요. 가구는 가구에, 가전은 비용 탭에 적어요.</p>}
+              <AddItem kind={kind.kind} title={kind.title} />
+              <ul className="rows">
+                {rows.map((i) => (
+                  <li key={i.id} className={i.is_done ? 'row is-done' : 'row'}>
+                    <label className="row-label">
+                      <span className="row-check">
+                        <input
+                          type="checkbox"
+                          aria-label={`${i.name} ${kind.done}`}
+                          checked={i.is_done}
+                          onChange={() => store.edit('items', i.id, { is_done: !i.is_done }, true)}
+                        />
+                      </span>
+                      <span className="row-body">
+                        <span className="row-title">{i.name}</span>
+                        {i.memo && <span className="row-sub">{i.memo}</span>}
+                      </span>
+                    </label>
+                    {kind.kind === 'buy' ? (
+                      <button type="button" className="price-button" aria-label={`${i.name} 가격과 이름 수정`} onClick={() => setOpenId(i.id)}>
+                        {i.price === null ? '가격 적기' : won(i.price)}
+                      </button>
+                    ) : (
+                      <button type="button" className="icon-button" aria-label={`${i.name} 수정`} onClick={() => setOpenId(i.id)}>
+                        <Icon name="edit" />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {!rows.length && <p className="empty">아직 적은 물건이 없어요</p>}
+            </section>
+          </>
+        )}
       </div>
       {open && <ItemSheet key={open.id} item={open} onClose={() => setOpenId(null)} />}
     </>

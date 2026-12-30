@@ -5,7 +5,7 @@ import type { Db } from './db'
 import { Store } from './store'
 
 const setup = async (saved = new Map<string, string>()) => {
-  const data: Data = { houses: [{ ...blankHouse, id: 'h', apt_name: 'A' }], photos: [], papers: [], items: [], costs: [], schedules: [], settings: [] }
+  const data: Data = { houses: [{ ...blankHouse, id: 'h', apt_name: 'A' }], photos: [], papers: [], clauses: [], items: [], furniture: [], costs: [], schedules: [], settings: [] }
   const net = { online: true }
   const calls: unknown[] = []
   const need = () => {
